@@ -3,12 +3,34 @@ module.exports = class ResponseDispatcher {
         this.key = "responseDispatcher";
     }
     dispatch(res, {ok, data, code, errors, message, msg}){
-        let statusCode = code? code: (ok==true)?200:400;
-        return res.status(statusCode).send({
-            ok: ok || false,
-            data: data || {},
-            errors: errors || [],
-            message: msg || message ||'',
-        });
+        // Determine status code
+        let statusCode = code || (ok ? 200 : 400);
+        
+        // Build response object
+        const response = {
+            ok: ok !== undefined ? ok : false
+        };
+
+        // Add data only for successful responses
+        if (ok && data) {
+            response.data = data;
+        }
+
+        // Add errors for failed responses
+        if (!ok) {
+            if (message || msg) {
+                response.error = msg || message;
+            }
+            if (errors && errors.length > 0) {
+                response.errors = errors;
+            }
+        }
+
+        // Add message for successful responses if provided
+        if (ok && (message || msg)) {
+            response.message = msg || message;
+        }
+
+        return res.status(statusCode).json(response);
     }
 }

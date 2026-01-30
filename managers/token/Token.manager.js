@@ -25,23 +25,44 @@ module.exports = class TokenManager {
      * long token contains immutable data and long lived
      * master key must exists on any device to create short tokens
      */
-    genLongToken({userId, userKey}){
+    genLongToken({userId, userKey, role, schoolId}){
+        const payload = { 
+            userKey, 
+            userId,
+        };
+        
+        // Add role if provided
+        if (role) payload.role = role;
+        
+        // Add schoolId if provided (for school_admin users)
+        if (schoolId) payload.schoolId = schoolId;
+        
         return jwt.sign(
-            { 
-                userKey, 
-                userId,
-            }, 
+            payload, 
             this.config.dotEnv.LONG_TOKEN_SECRET, 
-            {expiresIn: this.longTokenExpiresIn
-        })
+            {expiresIn: this.longTokenExpiresIn}
+        );
     }
 
-    genShortToken({userId, userKey, sessionId, deviceId}){
+    genShortToken({userId, userKey, sessionId, deviceId, role, schoolId}){
+        const payload = { 
+            userKey, 
+            userId, 
+            sessionId, 
+            deviceId
+        };
+        
+        // Add role if provided
+        if (role) payload.role = role;
+        
+        // Add schoolId if provided (for school_admin users)
+        if (schoolId) payload.schoolId = schoolId;
+        
         return jwt.sign(
-            { userKey, userId, sessionId, deviceId}, 
+            payload, 
             this.config.dotEnv.SHORT_TOKEN_SECRET, 
-            {expiresIn: this.shortTokenExpiresIn
-        })
+            {expiresIn: this.shortTokenExpiresIn}
+        );
     }
 
     _verifyToken({token, secret}){
@@ -62,14 +83,14 @@ module.exports = class TokenManager {
 
     /** generate shortId based on a longId */
     v1_createShortToken({__longToken, __device}){
-
-
         let decoded = __longToken;
         console.log(decoded);
         
         let shortToken = this.genShortToken({
             userId: decoded.userId, 
             userKey: decoded.userKey,
+            role: decoded.role,
+            schoolId: decoded.schoolId,
             sessionId: nanoid(),
             deviceId: md5(__device),
         });
